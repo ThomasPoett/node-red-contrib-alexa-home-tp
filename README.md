@@ -1,4 +1,56 @@
-# node-red-contrib-alexa-home
+# node-red-contrib-alexa-home-tp
+
+> **This is a fork** of [mabunixda/node-red-contrib-alexa-home](https://github.com/mabunixda/node-red-contrib-alexa-home) (MIT License, © 2018 Martin Buchleitner).
+> All credit for the original work goes to the upstream author. The rest of this README is the upstream documentation.
+
+## Why this fork?
+
+Since Alexa+ (2026), a request like *"Alexa, turn off all the lights"* no longer uses the "All lights" group from the Alexa app. Alexa+ switches off **every device of type light**.
+With the original package every device is announced as a Hue **light**, including devices that are only voice commands (motion timers, alarm, scenes, music). These were all switched off as well.
+
+This fork adds an **On/Off plug-in unit** device type. Alexa then sees the device as a Hue smart plug and leaves it out of "turn off all the lights".
+Tested on 17 Dec 2026 with Alexa+ (German): plug devices did not react, light devices did.
+
+## Changes compared to upstream
+
+| Area | Change |
+|---|---|
+| Editor | New option **On/Off plug-in unit** under "Type" |
+| Hue API v1 | Plug is reported as `On/Off plug-in unit`, model `LOM001`, product "Hue smart plug", archetype `plug` |
+| Hue API v2 | Same values for archetype, model and product name |
+| Bugfix | "Color temperature light" is accepted as a valid type (it silently fell back to "Extended color light") |
+| Package | Renamed to `node-red-contrib-alexa-home-tp`. The node types stay `alexa-home` and `alexa-home-controller`, so existing flows keep working |
+
+All existing light types report exactly the same values as before.
+
+### Limitations
+
+- A plug can only be switched on and off. Percentage commands ("set to 50 %") need a light type.
+- After changing a node to a plug, run device discovery in the Alexa app again.
+
+## Installation
+
+Uninstall the original package first (both register the same node types):
+
+```bash
+cd ~/.node-red
+npm uninstall node-red-contrib-alexa-home
+npm install github:ThomasPoett/node-red-contrib-alexa-home-tp#feature/plug-device-type
+sudo systemctl restart nodered
+```
+
+Back to the original:
+
+```bash
+cd ~/.node-red
+npm uninstall node-red-contrib-alexa-home-tp
+npm install node-red-contrib-alexa-home
+```
+
+---
+
+## Upstream documentation
+
 
 [![CI](https://github.com/mabunixda/node-red-contrib-alexa-home/actions/workflows/ci.yml/badge.svg)](https://github.com/mabunixda/node-red-contrib-alexa-home/actions/workflows/ci.yml)
 [![Known Vulnerabilities](https://snyk.io/test/github/mabunixda/node-red-contrib-alexa-home/badge.svg)](https://snyk.io/test/github/mabunixda/node-red-contrib-alexa-home)
