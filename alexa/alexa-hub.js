@@ -280,29 +280,41 @@ class AlexaHub {
   /**
    * Stop HTTP servers and SSDP service gracefully
    */
-  stopServers() {
-    this.controller.log("Stopping SSDP server");
-    if (this.ssdpServer) {
-      try {
-        this.ssdpServer.stop();
-      } catch (error) {
-        // Use error method if available, fallback to log
-        if (typeof this.controller.error === "function") {
-          this.controller.error(`Error stopping SSDP server: ${error.message}`);
-        } else {
-          this.controller.log(`Error stopping SSDP server: ${error.message}`);
-        }
+  stopServers(callback) {
+    const done = typeof callback === "function" ? callback : () => {};
+    const reportError = (error) => {
+      // Use error method if available, fallback to log
+      if (typeof this.controller.error === "function") {
+        this.controller.error(`Error stopping SSDP server: ${error.message}`);
+      } else {
+        this.controller.log(`Error stopping SSDP server: ${error.message}`);
       }
-    }
+    };
 
-    if (!this.server) {
+    const stopHttp = () => {
+      if (this.server) {
+        this.controller.log("Stopping HTTP server");
+        this.server.close(() => {
+          this.controller.log("HTTP server stopped successfully");
+        });
+      }
+      done();
+    };
+
+    this.controller.log("Stopping SSDP server");
+    if (!this.ssdpServer) {
+      stopHttp();
       return;
     }
 
-    this.controller.log("Stopping HTTP server");
-    this.server.close(() => {
-      this.controller.log("HTTP server stopped successfully");
-    });
+    // node-ssdp >= 5: stop() is asynchronous (sends byebye, then closes sockets)
+    // and returns a promise. Wait for it so the node can close cleanly.
+    try {
+      Promise.resolve(this.ssdpServer.stop()).catch(reportError).then(stopHttp);
+    } catch (error) {
+      reportError(error);
+      stopHttp();
+    }
   }
 
   /**
@@ -329,6 +341,9 @@ class AlexaHub {
       // Add more specific UPnP device information for Alexa
       description: "Philips hue Personal Wireless Lighting",
       ttl: 1800, // Standard TTL for UPnP announcements
+      // node-ssdp >= 5 defaults to a random source port; node-ssdp 4 used the
+      // SSDP port. Keep answering from 1900 as before.
+      sourcePort: 1900,
       ssdpSig: "Linux/3.14.0 UPnP/1.0 IpBridge/1.56.0", // Updated to indicate v2 support
     });
 
@@ -341,11 +356,19 @@ class AlexaHub {
     this.ssdpServer.reuseAddr = true;
 
     // Set multicast options for better Alexa discovery
-    try {
-      this.ssdpServer.start();
-      this.controller.log(`${this.id} - SSDP server started successfully`);
-    } catch (error) {
+    // node-ssdp >= 5: start() returns a promise. A rejection that nobody
+    // handles would terminate the whole Node-RED process, so handle it here.
+    const onStartError = (error) => {
       this.controller.error(`Failed to start SSDP server: ${error.message}`);
+    };
+    try {
+      Promise.resolve(this.ssdpServer.start()).then(
+        () =>
+          this.controller.log(`${this.id} - SSDP server started successfully`),
+        onStartError,
+      );
+    } catch (error) {
+      onStartError(error);
     }
 
     this.controller.log(

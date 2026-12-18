@@ -4,7 +4,7 @@
   "description": "Fork of node-red-contrib-alexa-home with an On/Off plug-in unit device type",
   "license": "MIT",
   "engines": {
-    "node": ">=18.5.0",
+    "node": ">=22.12.0",
     "node-red": ">=4.0.0"
   },
   "keywords": [
@@ -22,8 +22,7 @@
   "dependencies": {
     "escape-html": "^1.0.3",
     "express": "^5.1.0",
-    "node-ssdp": "^4.0.1",
-    "uuid": "^10.0.0"
+    "node-ssdp": "^6.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
